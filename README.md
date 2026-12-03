@@ -21,14 +21,16 @@ chapters.md     # 201 章勾选清单（★必啃 / ☆常用）
 
 ## 更新方式
 
-本地修改 `index.html` 后：
+本站由生成器产出：源片段在本地 `java/.build/parts/`，改完执行 `python3 .build/build.py` 重新生成，
+再把 `00-Java全栈人话地图.html` 复制成 `index.html`、`00-章节清单.md` 复制成 `chapters.md`，
+最后运行：
 
 ```bash
-git add index.html && git commit -m "update" && git push
-git subtree push --prefix . origin gh-pages   # 或直接维护 gh-pages 分支
+python3 deploy.py
 ```
 
-> 本站由生成器产出：源片段在本地 `java/.build/parts/`，执行 `python3 .build/build.py` 重新生成。
+`deploy.py` 通过 GitHub API 提交（本机 git 走 HTTPS 会被代理拦），等价于 push 到 `main` 和 `gh-pages`。
+也可以直接在 GitHub 网页上编辑/上传文件。
 
 ## 说明
 
