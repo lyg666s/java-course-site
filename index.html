@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>Java 全栈 · 人话地图</title>
 <style>
 *{margin:0;padding:0;box-sizing:border-box}
@@ -10,13 +10,14 @@
   --bg:#f5f6f8;--card:#fff;--ink:#15181f;--ink2:#596374;--ink3:#8d97a6;
   --line:#e6e9ee;--code:#1b1f27;
 }
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
   background:var(--bg);color:var(--ink);line-height:1.78;font-size:15px;-webkit-font-smoothing:antialiased}
 
 /* ---------- 侧栏 ---------- */
 .sidebar{position:fixed;left:0;top:0;bottom:0;width:264px;background:#fff;border-right:1px solid var(--line);
   overflow-y:auto;padding-bottom:40px;z-index:50}
+.sb-close{display:none}
 .sb-brand{padding:22px 22px 16px;border-bottom:1px solid var(--line);position:sticky;top:0;background:#fff;z-index:2}
 .sb-brand b{display:block;font-size:15px;letter-spacing:-.2px}
 .sb-brand span{font-size:11.5px;color:var(--ink3)}
@@ -75,7 +76,7 @@ tr:last-child td{border-bottom:none}
 td b{color:#10131a}
 td code,li code,p code,.lead code,.pit code,.note code,.key code,td code{background:#f1f3f7;
   padding:1px 5px;border-radius:4px;font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
-  font-size:12.4px;color:#b23a48;word-break:break-word}
+  font-size:12.4px;color:#b23a48;word-break:break-word;overflow-wrap:anywhere}
 table.map tr td:first-child code{background:#eef6ff;color:#1d4ed8}
 table.route td:first-child{font-variant-numeric:tabular-nums;color:var(--ink3)}
 
@@ -105,7 +106,7 @@ table.route td:first-child{font-variant-numeric:tabular-nums;color:var(--ink3)}
 .lead{font-size:14.8px;margin-bottom:13px;color:#1a1f29}
 .lead b{background:linear-gradient(transparent 62%,#fde68a 62%);font-weight:600}
 .points{list-style:none;margin:0}
-.points li{position:relative;padding-left:18px;margin-bottom:7px;font-size:14.2px;color:#2b3240}
+.points li{position:relative;padding-left:18px;margin-bottom:7px;font-size:14.2px;color:#2b3240;overflow-wrap:anywhere}
 .points li::before{content:"";position:absolute;left:4px;top:9px;width:5px;height:5px;border-radius:50%;background:#c9d0da}
 .points li b{font-weight:650;color:#0d1117}
 
@@ -157,26 +158,91 @@ svg{display:block;width:100%;height:auto}
 
 footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
 
-.menu-btn{display:none;position:fixed;top:14px;left:14px;z-index:60;width:40px;height:40px;border-radius:10px;
-  background:#fff;border:1px solid var(--line);font-size:18px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.06)}
+.menu-btn{display:none;position:fixed;top:calc(12px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));
+  z-index:70;width:42px;height:42px;border-radius:12px;background:#fff;border:1px solid var(--line);
+  font-size:18px;cursor:pointer;box-shadow:0 3px 10px rgba(0,0,0,.10)}
+
+/* 遮罩 / 进度条 / 回顶 */
+.sb-mask{position:fixed;inset:0;background:rgba(15,23,42,.38);opacity:0;visibility:hidden;
+  transition:opacity .2s,visibility .2s;z-index:48}
+.sb-mask.on{opacity:1;visibility:visible}
+.progress{position:fixed;left:0;top:0;height:2px;width:0;background:#2563eb;z-index:80;transition:width .1s linear}
+.to-top{position:fixed;right:calc(16px + env(safe-area-inset-right));bottom:calc(20px + env(safe-area-inset-bottom));
+  width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink2);
+  font-size:18px;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.12);opacity:0;visibility:hidden;
+  transform:translateY(8px);transition:.2s;z-index:45}
+.to-top.on{opacity:1;visibility:visible;transform:none}
+.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:16px 0}
+.scroll-hint{font-size:11.5px;color:var(--ink3);text-align:center;margin:-8px 0 14px;letter-spacing:.3px}
+.scroll-hint::before{content:"← ";}
+.scroll-hint::after{content:" →";}
+.table-wrap table{margin:0}
 
 @media (max-width:980px){
-  .sidebar{transform:translateX(-100%);transition:transform .22s;box-shadow:none}
-  .sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.12)}
-  main{margin-left:0;padding:0 20px 80px}
+  .sidebar{transform:translateX(-100%);transition:transform .22s;box-shadow:none;width:78vw;max-width:320px;z-index:60;
+    padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+  .sidebar.open{transform:none;box-shadow:0 0 40px rgba(0,0,0,.18)}
+  .sidebar a{padding:8px 18px 8px 32px;font-size:13.6px}
+  .sb-search input{font-size:16px;padding:9px 12px 9px 30px}
+  .sb-group{padding-top:16px}
   .menu-btn{display:block}
-  .hero{padding-top:64px}
-  .hero h1{font-size:31px}
+  .sb-brand{padding-top:calc(20px + env(safe-area-inset-top))}
+  .sb-close{display:grid;place-items:center;position:absolute;top:calc(12px + env(safe-area-inset-top));
+    right:12px;width:34px;height:34px;border-radius:9px;border:1px solid var(--line);background:#fff;
+    color:var(--ink2);font-size:14px;z-index:3;cursor:pointer}
+  main{margin-left:0;padding:0 max(18px,env(safe-area-inset-left)) calc(88px + env(safe-area-inset-bottom))
+       max(18px,env(safe-area-inset-right))}
+  .hero{padding:calc(76px + env(safe-area-inset-top)) 0 40px}
+  .hero h1{font-size:clamp(30px,7.6vw,40px);letter-spacing:-1px}
+  .hero p{font-size:16px}
+  .stats{gap:22px}
+  .stat b{font-size:23px}
   .grid3,.gloss,.checklist{grid-template-columns:1fr}
-  .chapter{padding:20px 18px}
-  .stats{gap:26px}
+  .chapter{padding:22px 18px 20px}
+  .ch-head h3{font-size:18.5px}
+  .lead{font-size:16px}
+  .points li{font-size:15.4px;line-height:1.82}
+  .note,.pit,.key{font-size:15px}
+  table{font-size:13.8px}
+  .table-wrap table{min-width:600px}
+  pre{font-size:12.9px;padding:14px 16px}
+  .plain h2{font-size:22px}
+  .plain h3.sub{font-size:16.5px}
+  .course-band{margin-top:56px;padding:14px 16px}
+  .cb-name{font-size:19px}
+  .part-head{margin:32px 0 14px}
+  .part-head h2{font-size:19px}
+  figure{padding:14px 10px 10px}
 }
 @media (max-width:640px){
-  table{font-size:12.4px}
-  th,td{padding:7px 8px}
-  pre{font-size:11.9px;padding:12px 13px}
-  .ch-head h3{font-size:16.5px}
+  table{font-size:13px}
+  th,td{padding:8px 10px}
+  pre{font-size:12.6px;padding:13px 15px;border-radius:8px}
+  .ch-head h3{font-size:17.5px}
+  .ch-sub{font-size:11.5px}
   .plain h2{font-size:21px}
+  .stats{gap:18px 26px}
+  .stat{min-width:38%}
+}
+@media (max-height:460px) and (orientation:landscape){
+  .hero{padding:calc(58px + env(safe-area-inset-top)) 0 22px}
+  .hero h1{font-size:27px;letter-spacing:-.6px}
+  .hero p{font-size:14.5px}
+  .stats{margin-top:16px;gap:16px 28px}
+  .stat b{font-size:20px}
+  .menu-btn{top:8px}
+}
+@media (max-height:460px) and (orientation:landscape){
+  .hero{padding:calc(58px + env(safe-area-inset-top)) 0 22px}
+  .hero h1{font-size:27px;letter-spacing:-.6px}
+  .hero p{font-size:14.5px}
+  .stats{margin-top:16px;gap:16px 28px}
+  .stat b{font-size:20px}
+  .menu-btn{top:8px}
+}
+@media (min-width:700px) and (max-width:980px){
+  .grid3{grid-template-columns:repeat(2,1fr)}
+  .gloss,.checklist{grid-template-columns:repeat(2,1fr)}
 }
 @media print{
   .sidebar,.menu-btn{display:none}
@@ -186,8 +252,11 @@ footer{margin-top:56px;padding-top:22px;border-top:1px solid var(--line);font-si
 </style>
 </head>
 <body>
-<button class="menu-btn" onclick="document.querySelector('.sidebar').classList.toggle('open')">☰</button>
-<aside class="sidebar">
+<div class="progress"></div>
+<button class="menu-btn" id="menuBtn" aria-label="打开目录">☰</button>
+<div class="sb-mask" id="sbMask"></div>
+<aside class="sidebar" id="sidebar">
+  <button class="sb-close" id="sbClose" aria-label="关闭目录">✕</button>
   <div class="sb-brand"><b>Java 全栈 · 人话地图</b><span>201 章 → 一张能查的纸</span></div>
   <div class="sb-search"><input id="q" type="search" placeholder="搜章节，如 事务 / 缓存 / Nacos"></div>
 <a href="#top" class="nav-top">↑ 回到开头</a>
@@ -1793,7 +1862,7 @@ try {
   </div>
 <p class="lead">生命周期是<b>一串有顺序的阶段</b>。你执行后面的阶段，前面的会自动跑——所以 <code>mvn package</code> 会先编译再测试再打包。</p>
 <ul class="points">
-  <li>三套生命周期：<b>clean</b>（pre-clean→clean→post-clean）、<b>default</b>（validate→compile→test→package→verify→install→deploy）、<b>site</b>。</li>
+  <li>三套生命周期：<b>clean</b>（pre-clean → clean → post-clean）、<b>default</b>（validate → compile → test → package → verify → install → deploy）、<b>site</b>。</li>
   <li><b>阶段只定义“什么时候做”，插件才定义“怎么做”</b>。比如 package 阶段绑定了 jar 插件。</li>
   <li>插件目标是 <code>plugin:goal</code>，例如 <code>mvn spring-boot:run</code>、<code>mvn dependency:tree</code>。</li>
   <li>跳过测试：<code>-DskipTests</code>（编译但不跑）、<code>-Dmaven.test.skip=true</code>（连编译都不）。</li>
@@ -6566,6 +6635,7 @@ public class BookService {
 </article>
 <footer>201 章整理 · 其中 127 章来自 java-basic / spring-boot / spring-cloud 的课件，74 章（Cloud 45—61、中间件 1—57）没有课件，按通用知识整理 · 需要细节时按章节号回去翻</footer>
 </main>
+<button class="to-top" id="toTop" aria-label="回到顶部">↑</button>
 <script>
 // 侧栏搜索
 const q = document.getElementById('q');
@@ -6604,10 +6674,65 @@ const io = new IntersectionObserver(es => {
 }, {rootMargin:'-8% 0px -78% 0px', threshold:0});
 targets.forEach(t => io.observe(t));
 
-// 移动端点完关闭
+// 抽屉目录
+const sb = document.getElementById('sidebar');
+const mask = document.getElementById('sbMask');
+const menuBtn = document.getElementById('menuBtn');
+const sbClose = document.getElementById('sbClose');
+
+function setDrawer(open) {
+  sb.classList.toggle('open', open);
+  mask.classList.toggle('on', open);
+  document.body.style.overflow = open ? 'hidden' : '';
+  menuBtn.style.display = open ? 'none' : '';
+}
+menuBtn.addEventListener('click', () => setDrawer(!sb.classList.contains('open')));
+mask.addEventListener('click', () => setDrawer(false));
+sbClose.addEventListener('click', () => setDrawer(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape') setDrawer(false); });
 document.querySelectorAll('.sidebar a').forEach(a => a.addEventListener('click', () => {
-  if (innerWidth <= 980) document.querySelector('.sidebar').classList.remove('open');
+  if (innerWidth <= 980) setDrawer(false);
 }));
+
+// 阅读进度 + 回顶
+const bar = document.querySelector('.progress');
+const toTop = document.getElementById('toTop');
+function onScroll() {
+  const el = document.documentElement;
+  const max = el.scrollHeight - el.clientHeight;
+  bar.style.width = (max > 0 ? (el.scrollTop / max) * 100 : 0) + '%';
+  toTop.classList.toggle('on', el.scrollTop > 800);
+}
+addEventListener('scroll', onScroll, { passive: true });
+onScroll();
+toTop.addEventListener('click', () => scrollTo({ top: 0, behavior: 'smooth' }));
+
+// 表格在窄屏横向滚动，别把字挤成一列
+function markTables() {
+  document.querySelectorAll('main table').forEach(t => {
+    let w = t.parentElement;
+    if (!w.classList.contains('table-wrap')) {
+      w = document.createElement('div');
+      w.className = 'table-wrap';
+      t.parentNode.insertBefore(w, t);
+      w.appendChild(t);
+    }
+    const need = w.scrollWidth > w.clientWidth + 4;
+    const next = w.nextElementSibling;
+    const has = next && next.classList && next.classList.contains('scroll-hint');
+    if (need && !has) {
+      const hint = document.createElement('div');
+      hint.className = 'scroll-hint';
+      hint.textContent = '左右滑动查看完整表格';
+      w.parentNode.insertBefore(hint, w.nextSibling);
+    } else if (!need && has) {
+      next.remove();
+    }
+  });
+}
+markTables();
+let rt;
+addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(markTables, 200); });
 
 // 极简高亮：只在 java / xml / sql 上跑
 const KW = new Set(('public private protected static final class interface extends implements new return if else ' +
